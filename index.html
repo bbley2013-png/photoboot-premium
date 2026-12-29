@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#000" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="manifest" href="/photoboot-premium/manifest.webmanifest" />
+    <link rel="icon" href="/photoboot-premium/icon.svg" type="image/svg+xml" />
+    <title>Photoboot</title>
+    <meta
+      name="description"
+      content="A free photo booth in your browser: prints black-and-white stickers on a cheap Bluetooth thermal printer, with a colour copy for guests by QR code."
+    />
+    <link rel="alternate" type="text/plain" href="/photoboot-premium/llms.txt" title="llms.txt" />
+    <!-- For search engines and AI agents; legal data as on /terms. -->
+    <script type="application/ld+json">
+      {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebApplication",
+          "@id": "https://boot.small-victories.co/#app",
+          "name": "Photoboot",
+          "url": "https://boot.small-victories.co/",
+          "description": "A free photo booth in the browser that prints black-and-white stickers on a Bluetooth thermal printer and gives guests a colour copy by QR code.",
+          "applicationCategory": "PhotographyApplication",
+          "operatingSystem": "Any (Chrome with Web Bluetooth; Bluefy on iPad and iPhone)",
+          "browserRequirements": "Requires a camera; printing requires Web Bluetooth",
+          "inLanguage": ["en", "nl", "fr"],
+          "isAccessibleForFree": true,
+          "license": "https://opensource.org/licenses/MIT",
+          "codeRepository": "https://github.com/marijnvandevoorde/photoboot",
+          "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+          "publisher": { "@id": "https://small-victories.co/#org" }
+        },
+        {
+          "@type": "Organization",
+          "@id": "https://small-victories.co/#org",
+          "name": "Small Victories BV",
+          "url": "https://small-victories.co",
+          "email": "hello@small-victories.co",
+          "taxID": "BE0793.301.929",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "Mellestraat 303",
+            "postalCode": "9090",
+            "addressLocality": "Merelbeke-Melle",
+            "addressCountry": "BE"
+          }
+        }
+      ]
+      }
+    </script>
+    <script type="module" crossorigin src="/photoboot-premium/assets/booth-B6ewI8zs.js"></script>
+    <link rel="modulepreload" crossorigin href="/photoboot-premium/assets/dom-BTJBvNxm.js">
+    <link rel="modulepreload" crossorigin href="/photoboot-premium/assets/raster-BDZp0aEL.js">
+    <link rel="modulepreload" crossorigin href="/photoboot-premium/assets/qrcode-oaQHozcI.js">
+    <link rel="modulepreload" crossorigin href="/photoboot-premium/assets/storage-CaZTM1Vi.js">
+    <link rel="modulepreload" crossorigin href="/photoboot-premium/assets/archive-DhyklYGs.js">
+    <link rel="modulepreload" crossorigin href="/photoboot-premium/assets/stats-C6FYGdzv.js">
+    <link rel="modulepreload" crossorigin href="/photoboot-premium/assets/photo-BNDbEPUy.js">
+    <link rel="modulepreload" crossorigin href="/photoboot-premium/assets/printers-5wPxv94t.js">
+    <link rel="modulepreload" crossorigin href="/photoboot-premium/assets/templates-Cp8kgsg-.js">
+    <link rel="stylesheet" crossorigin href="/photoboot-premium/assets/booth-BrfDL5-L.css">
+  </head>
+  <body>
+    <!-- 1. Setup: pick the printer once. -->
+    <section id="setup" class="screen">
+      <div class="setup-card">
+        <h1>Photoboot</h1>
+        <p class="muted">Turn on the printer, then connect to it.</p>
+        <button type="button" id="connect" class="primary big">Connect printer</button>
+        <p id="setup-status" class="muted small" role="status"></p>
+        <p id="no-bluetooth" class="warn" hidden>
+          This browser can't connect to Bluetooth printers.
+          Use Chrome on Android, or the Bluefy browser on iPad.
+        </p>
+        <button type="button" id="skip-printer" class="link">Start without printer</button>
+        <p id="pin-nudge" class="muted small" hidden>
+          Tip: set a PIN in settings so guests can't leave the booth.
+          Settings: long-press “Photoboot” above.
+        </p>
+      </div>
+    </section>
+
+    <!-- 2. Live camera + capture. -->
+    <section id="booth" class="screen" hidden>
+      <div id="stage" class="stage">
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="live" class="live" hidden aria-hidden="true"></canvas>
+        <div id="live-looks" class="live-looks" hidden>
+          <div id="live-styles" class="filters" role="radiogroup" aria-label="Look"></div>
+          <div id="live-twists" class="filters" role="radiogroup" aria-label="Twist"></div>
+        </div>
+        <div id="countdown" class="countdown" hidden aria-live="assertive">
+          <span id="countdown-number" class="countdown-number"></span>
+          <span id="countdown-caption" class="countdown-caption"></span>
+          <button type="button" id="cancel-countdown" class="secondary cancel" data-t="cancel">Cancel</button>
+        </div>
+        <div id="flash" class="flash"></div>
+
+        <button type="button" id="printer-pill" class="pill" hidden tabindex="-1"></button>
+        <div id="shot-counter" class="shot-counter" hidden aria-live="polite"></div>
+        <button type="button" id="switch-camera" class="icon-btn" hidden aria-label="Switch camera" title="Switch camera">⟲</button>
+        <!-- Hidden host entry: long-press this corner for 2 s for the host menu. -->
+        <div id="admin-hatch" class="admin-hatch" aria-hidden="true"></div>
+
+        <div id="camera-error" class="camera-error" hidden role="alert">
+          <p id="camera-error-text" class="big-text" data-t="cameraError"></p>
+          <p class="muted" data-t="cameraHint"></p>
+          <button type="button" id="camera-retry" class="primary big" data-t="tryAgain"></button>
+        </div>
+      </div>
+
+      <div class="bar" id="capture-bar">
+        <div class="options">
+          <div class="chips" role="radiogroup" aria-labelledby="timer-label">
+            <span id="timer-label" class="chips-label" data-t="timer"></span>
+            <button type="button" class="delay" data-delay="3" role="radio" aria-checked="false">3s</button>
+            <button type="button" class="delay" data-delay="5" role="radio" aria-checked="false">5s</button>
+            <button type="button" class="delay" data-delay="10" role="radio" aria-checked="false">10s</button>
+          </div>
+          <div id="shot-choice" class="chips" role="radiogroup" aria-labelledby="shots-label" hidden>
+            <span id="shots-label" class="chips-label" data-t="photos"></span>
+            <button type="button" class="shots" data-shots="1" role="radio" aria-checked="false">1</button>
+            <button type="button" class="shots" data-shots="2" role="radio" aria-checked="false">2</button>
+            <button type="button" class="shots" data-shots="3" role="radio" aria-checked="false">3</button>
+            <button type="button" class="shots" data-shots="4" role="radio" aria-checked="false">4</button>
+          </div>
+        </div>
+        <div class="shutter-wrap">
+          <button type="button" id="shutter" class="shutter" aria-labelledby="shutter-label"></button>
+          <span id="shutter-label" class="shutter-label" data-t="takePhoto"></span>
+        </div>
+        <div class="bar-spacer"></div>
+      </div>
+
+      <div id="guest-personalizer" class="guest-personalizer" hidden>
+        <div class="personalizer-card">
+          <p class="personalizer-title">Gestalte deine Aufnahme</p>
+          <div id="guest-text-step" class="personalizer-step" hidden>
+            <label for="guest-spruch">Persönlicher Spruch</label>
+            <input id="guest-spruch" type="text" maxlength="80" />
+            <div id="preset-spruchs" class="preset-spruchs"></div>
+          </div>
+          <div id="guest-video-step" class="personalizer-step" hidden>
+            <video id="guest-video-preview" autoplay playsinline muted></video>
+            <div class="row">
+              <button type="button" id="video-start" class="secondary">Aufnehmen</button>
+              <button type="button" id="video-stop" class="secondary" hidden>Beenden</button>
+              <button type="button" id="video-retake" class="secondary" hidden>Neu aufnehmen</button>
+            </div>
+          </div>
+          <div class="personalizer-actions">
+            <button type="button" id="personalizer-cancel" class="secondary big">Zurück</button>
+            <button type="button" id="personalizer-confirm" class="primary big">Aufnahme starten</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Idle attract screen. -->
+      <div id="attract" class="attract" hidden>
+        <img id="attract-photo" class="attract-photo" alt="" hidden />
+        <div class="attract-text">
+          <p id="attract-event" class="attract-event"></p>
+          <p class="attract-cta" data-t="tapToStart"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Review: sticker preview, style + twist, retake / print / share / done. -->
+    <section id="review" class="screen" hidden>
+      <div id="review-preview" class="review-preview">
+        <canvas id="sticker" aria-label="Sticker preview"></canvas>
+      </div>
+      <div class="review-side">
+        <div class="looks">
+          <div id="styles" class="filters" role="radiogroup" aria-label="Style"></div>
+          <div id="twists" class="filters" role="radiogroup" aria-label="Twist"></div>
+        </div>
+        <div class="actions">
+          <button type="button" id="print" class="primary big" data-t="print"></button>
+          <button type="button" id="share" class="secondary big" data-t="share"></button>
+          <button type="button" id="retry" class="secondary big" data-t="retake"></button>
+          <button type="button" id="done" class="secondary big" data-t="done"></button>
+        </div>
+        <p id="print-note" class="muted note" hidden></p>
+      </div>
+      <p id="review-status" class="toast" role="status" hidden></p>
+    </section>
+
+    <!-- Printing overlay -->
+    <div id="print-overlay" class="overlay" hidden role="status" aria-live="assertive">
+      <div class="print-card">
+        <div id="print-spinner" class="spinner" aria-hidden="true"></div>
+        <p id="print-title" class="big-text"></p>
+        <p id="print-sub"></p>
+      </div>
+    </div>
+
+    <!-- QR overlay -->
+    <div id="qr-dialog" class="overlay" hidden>
+      <div class="qr-card">
+        <p class="qr-title" data-t="scanQr"></p>
+        <div id="qr"></div>
+        <p class="qr-sub" data-t="colourVersion"></p>
+        <button type="button" id="qr-close" class="primary big" data-t="done"></button>
+      </div>
+    </div>
+
+    <!-- Host menu, behind the hidden long-presses. Asks for the PIN first
+         when one is set. Host-facing, so English only. -->
+    <div id="host-dialog" class="overlay" hidden>
+      <div class="host-card">
+        <form id="host-pin" class="host-stack">
+          <label for="host-pin-input" class="host-title">Host PIN</label>
+          <input id="host-pin-input" type="password" autocomplete="off" />
+          <p id="host-pin-error" class="warn" hidden>Wrong PIN.</p>
+          <button type="submit" class="primary big">Unlock</button>
+          <button type="button" class="secondary big" data-host-close>Cancel</button>
+        </form>
+        <div id="host-menu" class="host-stack" hidden>
+          <p class="host-title">Host menu</p>
+          <p id="host-hint" class="muted small" role="status" hidden></p>
+          <button type="button" id="host-settings" class="secondary big">Settings</button>
+          <button type="button" id="host-reconnect" class="secondary big" hidden>Reconnect printer</button>
+          <button type="button" id="host-printer" class="secondary big">Connect printer</button>
+          <button type="button" id="host-stop" class="secondary big">Stop booth</button>
+          <p class="muted small">Stop booth goes back to the setup screen.</p>
+          <button type="button" class="primary big" data-host-close>Back to the booth</button>
+        </div>
+      </div>
+    </div>
+
+  </body>
+</html>

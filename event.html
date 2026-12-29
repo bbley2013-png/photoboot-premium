@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1f9e6e" />
+    <link rel="icon" href="/photoboot-premium/icon.svg" type="image/svg+xml" />
+    <title>Photoboot — Event gallery</title>
+    <meta
+      name="description"
+      content="Every photo from your booth, in one private online gallery with a download of all of them."
+    />
+    <link rel="alternate" type="text/plain" href="/photoboot-premium/llms.txt" title="llms.txt" />
+    <!-- Price = EVENT_PRICE_CENTS on the server (default 1900); change both together. -->
+    <script type="application/ld+json">
+      {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Service",
+          "@id": "https://boot.small-victories.co/event.html#gallery",
+          "name": "Photoboot event gallery",
+          "url": "https://boot.small-victories.co/event.html",
+          "description": "Every photo from your booth, in one private online gallery with a ZIP download of all of them, kept for a year. One payment per event, no subscription.",
+          "provider": { "@id": "https://small-victories.co/#org" },
+          "isRelatedTo": { "@id": "https://boot.small-victories.co/#app" },
+          "offers": {
+            "@type": "Offer",
+            "price": "19.00",
+            "priceCurrency": "EUR",
+            "url": "https://boot.small-victories.co/event.html",
+            "availability": "https://schema.org/InStock"
+          }
+        },
+        {
+          "@type": "WebApplication",
+          "@id": "https://boot.small-victories.co/#app",
+          "name": "Photoboot",
+          "url": "https://boot.small-victories.co/",
+          "description": "A free photo booth in the browser that prints black-and-white stickers on a Bluetooth thermal printer and gives guests a colour copy by QR code.",
+          "applicationCategory": "PhotographyApplication",
+          "operatingSystem": "Any (Chrome with Web Bluetooth; Bluefy on iPad and iPhone)",
+          "browserRequirements": "Requires a camera; printing requires Web Bluetooth",
+          "inLanguage": ["en", "nl", "fr"],
+          "isAccessibleForFree": true,
+          "license": "https://opensource.org/licenses/MIT",
+          "codeRepository": "https://github.com/marijnvandevoorde/photoboot",
+          "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+          "publisher": { "@id": "https://small-victories.co/#org" }
+        },
+        {
+          "@type": "Organization",
+          "@id": "https://small-victories.co/#org",
+          "name": "Small Victories BV",
+          "url": "https://small-victories.co",
+          "email": "hello@small-victories.co",
+          "taxID": "BE0793.301.929",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "Mellestraat 303",
+            "postalCode": "9090",
+            "addressLocality": "Merelbeke-Melle",
+            "addressCountry": "BE"
+          }
+        }
+      ]
+      }
+    </script>
+    <script type="module" crossorigin src="/photoboot-premium/assets/event-BxIcDGHF.js"></script>
+    <link rel="modulepreload" crossorigin href="/photoboot-premium/assets/dom-BTJBvNxm.js">
+    <link rel="stylesheet" crossorigin href="/photoboot-premium/assets/event-C81UTSPr.css">
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="brand"><a href="/">Photoboot</a></p>
+        <h1>Your party's photos, all in one place</h1>
+        <p class="lead">
+          The photo booth is free. Add an <strong>event gallery</strong> and every photo your guests take ends up
+          in one private online gallery.
+        </p>
+      </header>
+
+      <!-- After Stripe: ?session=cs_… -->
+      <section id="paid" class="card stack" hidden aria-live="polite">
+        <h2>Payment received 🎉</h2>
+        <p>We've emailed you the setup link and the gallery link. Check your inbox (and your spam folder).</p>
+        <p id="paid-waiting" class="muted">Getting your links…</p>
+        <div id="paid-links" class="stack" hidden>
+          <p>
+            <strong id="paid-name"></strong> is ready. Open the setup link on every device you'll use as a booth.
+          </p>
+          <div class="actions">
+            <a id="setup-open" class="btn" href="/">Open on this booth</a>
+            <button type="button" id="setup-copy" class="btn secondary">Copy setup link</button>
+          </div>
+          <p class="small muted">Your gallery (keep it private, share it with whoever should get the photos):</p>
+          <p><a id="gallery-link" class="link" href="/" target="_blank" rel="noopener">Your gallery</a></p>
+          <p class="small muted">
+            Let your guests know their photos go to an online gallery:
+            <a id="sign-link" class="link" href="/sign" target="_blank" rel="noopener">print the booth notice</a>
+            and put it next to the booth.
+          </p>
+        </div>
+      </section>
+
+      <section id="offer" class="stack">
+        <ul class="perks">
+          <li>
+            <strong>One private gallery</strong>
+            <span>Every photo guests keep at the booth (not the ones they retake), together on one private page.</span>
+          </li>
+          <li>
+            <strong>Download them all</strong>
+            <span>One ZIP with every photo, whenever you like.</span>
+          </li>
+          <li>
+            <strong>Kept for <span data-paid-days>a year</span></strong>
+            <span>Instead of the usual <span data-free-days>30 days</span>, so nobody has to hurry.</span>
+          </li>
+          <li>
+            <strong>Several booths</strong>
+            <span>Run the same event on as many devices as you want; their photos and counters add up.</span>
+          </li>
+          <li>
+            <strong>A notice for your guests</strong>
+            <span>
+              A <a class="link" href="/sign" target="_blank" rel="noopener">printable booth notice</a> tells guests
+              where their photos go and how to have one removed.
+            </span>
+          </li>
+          <li>
+            <strong>Links by email</strong>
+            <span>A setup link for the booths and the gallery link, right after you pay.</span>
+          </li>
+        </ul>
+
+        <p id="cancelled" class="notice" hidden>Payment cancelled: nothing was charged. You can try again below.</p>
+
+        <form id="form" class="card stack" novalidate>
+          <h2>Get an event gallery <span id="price" class="price">€19</span></h2>
+          <label>
+            Event name
+            <input id="name" name="name" type="text" maxlength="120" autocomplete="off" required
+              placeholder="Anna &amp; Tom's wedding" />
+          </label>
+          <label>
+            <span>Date <span class="muted">(optional)</span></span>
+            <input id="date" name="eventDate" type="date" />
+          </label>
+          <label>
+            Your email
+            <input id="email" name="email" type="email" autocomplete="email" required placeholder="you@example.com" />
+          </label>
+          <label class="check">
+            <input id="withdrawal" name="withdrawalConsent" type="checkbox" required />
+            <span>
+              I want my gallery to start right away. I understand that my 14-day right of withdrawal ends once my
+              event has taken place; until then I can cancel for a full refund.
+            </span>
+          </label>
+          <p id="form-error" class="error" role="alert" hidden></p>
+          <button type="submit" id="pay" class="btn">Continue to payment</button>
+          <p class="small muted">
+            One payment per event, no subscription. You pay securely with Stripe and can ask for an invoice.
+            By continuing you accept the <a class="link" href="/terms">terms</a>, including how we handle your
+            guests' photos for you; see the <a class="link" href="/privacy">privacy policy</a> for what happens
+            with your email.
+          </p>
+        </form>
+      </section>
+
+      <footer class="small muted">
+        <p>
+          The booth itself stays free: without a gallery, guests still get their own photo by QR code (kept <span data-free-days>30 days</span>). <a class="link" href="/">Back to the booth</a>
+        </p>
+        <p class="legal">
+          <a href="/about">About</a>
+          <a href="/privacy">Privacy</a>
+          <a href="/terms">Terms</a>
+        </p>
+      </footer>
+    </main>
+  </body>
+</html>
